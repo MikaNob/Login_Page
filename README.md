@@ -27,7 +27,6 @@ export function PrimaryButton({ label, onPress }: { label: string; onPress: () =
   );
 }
 
-// Cara menggunakan komponen di halaman lain:
 <PrimaryButton label="Masuk" onPress={handleSubmit} />
 ```
 
@@ -38,7 +37,6 @@ State adalah data internal milik suatu komponen yang dapat berubah sewaktu-waktu
 ```tsx
 const [subject, setSubject] = useState<string>('Matematika');
 
-// Saat tombol ditekan, setSubject('Coding') dipanggil, dan teks di bawah ini akan otomatis berubah
 <Text>Jenis soal {subject}</Text>
 ```
 
@@ -47,10 +45,9 @@ const [subject, setSubject] = useState<string>('Matematika');
 Untuk perpindahan antar layar, MathCode memanfaatkan Expo Router yang menggunakan sistem file-based routing. Perpindahan halaman dan pengiriman parameter antar layar dapat dilakukan dengan metode push atau replace:
 
 ```tsx
-// Berpindah ke halaman detail sambil membawa data materi yang dipilih
+
 router.push({ pathname: '/detail', params: { subject, type: question.title } });
 
-// Menerima data parameter di halaman tujuan (detail.tsx)
 const { subject, type } = useLocalSearchParams<{ subject: string; type: string }>();
 ```
 
@@ -94,9 +91,8 @@ Aplikasi ini dirancang untuk pelajar mulai dari kelas 1 SD hingga 12 SMA, serta 
 
 ### Rencana Pengembangan Lanjutan
 
-Pada tahap prototipe ini, data sesi (auth) dan profil belum sepenuhnya tersimpan di local storage, dan mode pengerjaan soal masih dalam tahap penyusunan. Rencana iterasi berikutnya mencakup:
+Login, pendaftaran dengan verifikasi email, dan data profil sekarang memakai Firebase (Authentication dan Cloud Firestore), sehingga sesi dan profil tetap tersimpan saat aplikasi ditutup. Aturan akses database ada di `firestore.rules`: setiap pengguna hanya bisa membaca dan mengubah profilnya sendiri. Mode pengerjaan soal masih dalam tahap penyusunan. Rencana iterasi berikutnya mencakup:
 
 1. Membuat engine kuis di halaman latihan soal yang dilengkapi dengan validasi jawaban langsung dan kalkulasi skor akhir.
-2. Mengintegrasikan penyimpanan lokal (seperti AsyncStorage) untuk mempertahankan data profil dan riwayat nilai agar tidak hilang saat aplikasi ditutup.
-3. Menghubungkan front-end otentikasi dengan layanan backend atau Backend-as-a-Service (seperti Supabase) untuk sistem login aktual.
-4. Mengekspansi database soal menjadi cabang topik yang lebih spesifik (misalnya: operasi aljabar, percabangan if-else, dan perulangan).
+2. Menyimpan riwayat nilai latihan di Firestore, di samping data profil yang sudah ada.
+3. Mengekspansi database soal menjadi cabang topik yang lebih spesifik (misalnya: operasi aljabar, percabangan if-else, dan perulangan).
