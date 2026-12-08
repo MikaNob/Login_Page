@@ -113,12 +113,22 @@ export function ErrorText({ message }: { message: string }) {
   );
 }
 
-export function PrimaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function PrimaryButton({
+  label,
+  onPress,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <TouchableOpacity
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      className="h-12 items-center justify-center rounded-xl bg-blue-700"
+      className={`h-12 items-center justify-center rounded-xl bg-blue-700 ${disabled ? 'opacity-60' : ''}`}
     >
       <Text className="text-base font-bold text-white">{label}</Text>
     </TouchableOpacity>

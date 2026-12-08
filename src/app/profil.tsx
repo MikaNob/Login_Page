@@ -1,24 +1,42 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { ErrorText, LabeledInput, PrimaryButton } from '../components/auth';
+import { auth, db } from '../firebase';
 
 type Level = 'Pelajar' | 'Mahasiswa';
 type Profile = { name: string; level: Level; detail: string };
 
-let savedProfile: Profile = { name: '', level: 'Pelajar', detail: '' };
+const emptyProfile: Profile = { name: '', level: 'Pelajar', detail: '' };
 
 const detailLabel = (level: Level) => (level === 'Pelajar' ? 'Kelas' : 'Jurusan');
 
 export default function ProfilScreen() {
-  const [profile, setProfile] = useState(savedProfile);
-  const [draft, setDraft] = useState(savedProfile);
-  const [editing, setEditing] = useState(!savedProfile.name);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [draft, setDraft] = useState(emptyProfile);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const uid = auth.currentUser?.uid;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/homepage'));
 
-  const save = () => {
+  useEffect(() => {
+    if (!uid) return;
+    getDoc(doc(db, 'users', uid))
+      .then((snap) => {
+        const loaded = { ...emptyProfile, ...(snap.data() as Partial<Profile> | undefined) };
+        setProfile(loaded);
+        setDraft(loaded);
+        setEditing(!loaded.name || !loaded.detail);
+      })
+      .catch(() => setError('Gagal memuat profil. Periksa koneksi internet.'));
+  }, [uid]);
+
+  const save = async () => {
+    if (!uid) return;
     const next = { ...draft, name: draft.name.trim(), detail: draft.detail.trim() };
     if (!next.name || !next.detail) {
       setError('Nama dan ' + detailLabel(next.level).toLowerCase() + ' wajib diisi.');
@@ -29,14 +47,21 @@ export default function ProfilScreen() {
       setError('Kelas harus angka 1 sampai 12.');
       return;
     }
-    savedProfile = next;
-    setProfile(next);
-    setError('');
-    setEditing(false);
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'users', uid), next);
+      setProfile(next);
+      setError('');
+      setEditing(false);
+    } catch {
+      setError('Gagal menyimpan profil. Periksa koneksi internet.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const startEdit = () => {
-    setDraft(profile);
+    if (profile) setDraft(profile);
     setEditing(true);
   };
 
@@ -68,10 +93,16 @@ export default function ProfilScreen() {
         >
           <Icon name="person" className="text-5xl text-blue-700" />
         </View>
-        <Text className="mt-3 text-xl font-bold text-slate-900">{profile.name || 'Nama belum diisi'}</Text>
+        <Text className="mt-3 text-xl font-bold text-slate-900">{profile?.name || 'Nama belum diisi'}</Text>
 
         <View className="mt-5 w-full rounded-2xl bg-white p-4">
-          {editing ? (
+          {!profile ? (
+            error ? (
+              <ErrorText message={error} />
+            ) : (
+              <Text className="py-2 text-center text-slate-600">Memuat profil...</Text>
+            )
+          ) : editing ? (
             <>
               <LabeledInput
                 label="Nama lengkap"
@@ -105,7 +136,7 @@ export default function ProfilScreen() {
                 onChangeText={(detail) => setDraft({ ...draft, detail })}
               />
               <ErrorText message={error} />
-              <PrimaryButton label="Simpan" onPress={save} />
+              <PrimaryButton label={saving ? 'Menyimpan...' : 'Simpan'} onPress={save} disabled={saving} />
               {profile.name ? (
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -140,6 +171,15 @@ export default function ProfilScreen() {
             </>
           )}
         </View>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => signOut(auth)}
+          className="mt-4 h-11 w-full flex-row items-center justify-center rounded-xl border border-red-600 bg-white"
+        >
+          <Icon name="log-out-outline" className="mr-1.5 text-lg text-red-700" />
+          <Text className="font-semibold text-red-700">Keluar</Text>
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
