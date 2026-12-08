@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { AuthLayout, ErrorText, GMAIL_PATTERN, LabeledInput, PasswordToggle, PrimaryButton } from '../components/auth';
 
 export default function DaftarScreen() {
@@ -11,7 +11,6 @@ export default function DaftarScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  // A page opened directly (web refresh, deep link) has no history to go back to
   const backToLogin = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const handleSubmit = () => {
